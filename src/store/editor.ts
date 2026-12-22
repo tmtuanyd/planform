@@ -121,7 +121,12 @@ export const useEditor = create<EditorState>()((set, get) => {
     select: (selection) => set({ selection }),
     setTool: (tool) => set((state) => ({ tool, ghost: null, preview: null, selection: tool.kind === 'select' ? state.selection : null })),
     setGhost: (ghost) => set({ ghost }),
-    setView: (view) => set((state) => (view === 'walk' ? { view, tool: { kind: 'select' }, ghost: null, selection: null } : { view, preview: null, ghost: null, tool: state.tool })),
+    setView: (view) =>
+      set(({ tool, selection }) => {
+        // Walls can only be drawn on the plan, and nothing can be edited while walking.
+        const isUsable = view === 'plan' || view === 'split' || (view === 'model' && tool.kind !== 'wall' && tool.kind !== 'room')
+        return { view, preview: null, ghost: null, tool: isUsable ? tool : { kind: 'select' }, selection: view === 'walk' ? null : selection }
+      }),
     setWallShape: (wallShape) => set({ wallShape }),
     setHour: (hour) => set({ hour }),
     setCutaway: (isCutaway) => set({ isCutaway }),
