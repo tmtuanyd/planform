@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatArea, formatLength, parseLength } from './units.ts'
+import { formatArea, formatLength, parseLength, parseLengthWithin } from './units.ts'
 
 describe('parseLength', () => {
   it.each([
@@ -29,6 +29,24 @@ describe('parseLength', () => {
     for (const mm of [152.4, 1000, 2743.2, 3657.6, 4127.5]) {
       expect(Math.abs((parseLength(formatLength(mm, 'imperial'), 'imperial') ?? 0) - mm)).toBeLessThanOrEqual(6.4)
     }
+  })
+})
+
+describe('parseLengthWithin', () => {
+  const thickness = [40, 800] as const
+  it('reads a bare number in the unit that is possible', () => {
+    expect(parseLengthWithin('12', 'metric', thickness)).toBe(120)
+    expect(parseLengthWithin('0.3', 'metric', thickness)).toBe(300)
+    expect(parseLengthWithin('6', 'imperial', thickness)).toBeCloseTo(152.4, 6)
+    expect(parseLengthWithin('1.2', 'metric', [300, 6000])).toBe(1200)
+  })
+  it('keeps an impossible length, so the field can say what is allowed', () => {
+    expect(parseLengthWithin('5 m', 'metric', thickness)).toBe(5000)
+    expect(parseLengthWithin('thick', 'metric', thickness)).toBeNull()
+  })
+  it('accepts zero only where zero is allowed', () => {
+    expect(parseLengthWithin('0', 'metric', [0, 5000])).toBe(0)
+    expect(parseLengthWithin('0', 'metric', thickness)).toBeNull()
   })
 })
 

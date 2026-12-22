@@ -137,9 +137,12 @@
   }
 }
 
-/* Figures that line up, in the narrower width used for dimensions on drawings. */
+/*
+ * Measurements use the narrower width that drawings are lettered in. The font's tabular set has
+ * slashed zeros, which read as a diameter sign on a plan, so its regular figures are used.
+ */
 @utility figures {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums;
   font-stretch: 87%;
 }
 

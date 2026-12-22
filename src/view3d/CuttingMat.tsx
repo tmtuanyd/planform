@@ -3,8 +3,8 @@ import { CanvasTexture, MeshStandardMaterial, RepeatWrapping, Shape, ShapeGeomet
 import type { Bounds } from '../geometry/polygon.ts'
 
 const COLORS = {
-  light: { mat: '#3f6f62', line: '#86b3a4', fine: '#4f8073' },
-  dark: { mat: '#1f3a34', line: '#4c7568', fine: '#274841' },
+  light: { mat: '#34544b', line: '#7c9d92', fine: '#3c5e54' },
+  dark: { mat: '#1b332d', line: '#3f6558', fine: '#223f37' },
 }
 
 /**

@@ -1,21 +1,34 @@
 import { Canvas } from '@react-three/fiber'
 import { Layers, Sun } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { ACESFilmicToneMapping } from 'three'
+import { ACESFilmicToneMapping, NoToneMapping } from 'three'
 import { boundsOf, type Bounds } from '../geometry/polygon.ts'
 import type { Plan } from '../plan/schema.ts'
 import { itemOutline, walkBlockers } from '../plan/solids.ts'
 import { useEditor, type Theme } from '../store/editor.ts'
+import { isPhone } from '../store/persistence.ts'
 import { CuttingMat } from './CuttingMat.tsx'
 import { Daylight } from './Daylight.tsx'
 import { EditScene } from './EditScene.tsx'
+import { Effects } from './Effects.tsx'
+import { FrameCamera } from './FrameCamera.tsx'
+// from './EditScene.tsx'
+import { Sky } from './Sky.tsx'
 import { MiniMap, ThumbStick } from './WalkControls.tsx'
 import { WalkScene } from './WalkScene.tsx'
 import { startWalk } from './walkState.ts'
 
 const CUT_HEIGHT = 1150
+
+/**
+ * Ambient occlusion costs a second full-screen pass. Phones skip it to save battery and heat,
+ * and draw straight to the screen with built-in antialiasing and tone mapping.
+ */
+const hasEffects = !isPhone()
+const canvasSettings = { antialias: !hasEffects, toneMapping: hasEffects ? NoToneMapping : ACESFilmicToneMapping }
+
 const LOOK: Record<Theme, { background: string; accent: string; top: string }> = {
-  light: { background: '#e9e5dd', accent: '#1f4fe0', top: '#2b3a36' },
+  light: { background: '#fff9ec', accent: '#1f4fe0', top: '#2b3a36' },
   dark: { background: '#171d1f', accent: '#8fa9ff', top: '#18211f' },
 }
 
@@ -30,32 +43,32 @@ export default function ModelView() {
   // The frame of the scene follows committed plans, so it does not swim during a drag.
   const plan = useEditor((state) => state.history.plan)
   const bounds = useMemo(() => sceneBounds(plan), [plan])
-  return isWalking ? <WalkView plan={plan} bounds={bounds} /> : <OrbitView bounds={bounds} name={plan.name} />
+  return isWalking ? <WalkView plan={plan} bounds={bounds} /> : <OrbitView bounds={bounds} />
 }
 
-function OrbitView({ bounds, name }: { bounds: Bounds; name: string }) {
+function OrbitView({ bounds }: { bounds: Bounds }) {
   const theme = useEditor((state) => state.theme)
   const hour = useEditor((state) => state.hour)
   const isCutaway = useEditor((state) => state.isCutaway)
   const look = LOOK[theme]
-  // The camera is placed once per plan. Later edits must not move it.
-  const [camera] = useState(() => cameraFor(bounds))
+  const opened = useEditor((state) => state.opened)
   return (
     <div className="relative h-full w-full" style={{ background: look.background }}>
       <Canvas
-        key={name}
         shadows="percentage"
         frameloop="demand"
         dpr={[1, 2]}
-        camera={camera}
-        gl={{ antialias: true, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
+        camera={{ fov: 30, near: 0.5, far: 500 }}
+        gl={canvasSettings}
         aria-label="3D model of the home. Drag to orbit, scroll to zoom."
         data-testid="model"
       >
         <color attach="background" args={[look.background]} />
         <Daylight hour={hour} bounds={bounds} isInside={false} shadowSize={2048} />
         <CuttingMat bounds={bounds} theme={theme} />
-        <EditScene bounds={bounds} cutHeight={isCutaway ? CUT_HEIGHT : Infinity} accent={look.accent} topColor={look.top} />
+        <EditScene key={`scene ${opened}`} bounds={bounds} cutHeight={isCutaway ? CUT_HEIGHT : Infinity} accent={look.accent} topColor={look.top} />
+        <FrameCamera key={`camera ${opened}`} bounds={bounds} height={2.6} />
+        {hasEffects && <Effects radius={0.9} intensity={2.4} />}
       </Canvas>
       <div className="absolute right-3 bottom-3 flex flex-wrap items-center justify-end gap-2">
         <CutawayToggle />
@@ -65,12 +78,6 @@ function OrbitView({ bounds, name }: { bounds: Bounds; name: string }) {
   )
 }
 
-function cameraFor({ minX, minY, maxX, maxY }: Bounds) {
-  const centre = [(minX + maxX) / 2000, (minY + maxY) / 2000] as const
-  const span = Math.max(maxX - minX, maxY - minY) / 1000
-  return { fov: 32, near: 0.1, far: span * 14 + 60, position: [centre[0] + span * 0.62, span * 1.55, centre[1] + span * 1.35] as [number, number, number] }
-}
-
 function WalkView({ plan, bounds }: { plan: Plan; bounds: Bounds }) {
   const hour = useEditor((state) => state.hour)
   const theme = useEditor((state) => state.theme)
@@ -78,11 +85,12 @@ function WalkView({ plan, bounds }: { plan: Plan; bounds: Bounds }) {
   const hasRooms = Object.keys(plan.rooms).length > 0
   return (
     <div className="relative h-full w-full touch-none" style={{ background: '#d7e2ea' }}>
-      <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ fov: 68, near: 0.05, far: 120 }} gl={{ antialias: true, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 0.9 }} data-testid="walk" aria-label="The home at eye height">
-        <color attach="background" args={['#d3e1ec']} />
+      <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ fov: 60, near: 0.05, far: 120 }} gl={canvasSettings} data-testid="walk" aria-label="The home at eye height">
+        <Sky />
         <Daylight hour={hour} bounds={bounds} isInside shadowSize={2048} />
         <CuttingMat bounds={bounds} theme={theme} />
         <WalkScene plan={plan} walker={walker} />
+        {hasEffects && <Effects radius={0.7} intensity={2.6} />}
       </Canvas>
       <div className="absolute top-3 left-3">
         <MiniMap plan={plan} walker={walker} />

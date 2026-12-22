@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type { Plan } from '../plan/schema.ts'
-import { Ceilings, Floors, Furniture, Openings, Walls } from './Home.tsx'
+import { Ceilings, Floors, Furniture, Openings, Skirting, Walls } from './Home.tsx'
 import type { Walker } from './walkState.ts'
 
 const EYE_HEIGHT = 1.6
@@ -89,6 +89,7 @@ export function WalkScene({ plan, walker }: { plan: Plan; walker: Walker }) {
       <Openings plan={plan} cutHeight={Infinity} onPick={undefined} />
       <Furniture items={plan.items} events={null} />
       <Ceilings plan={plan} />
+      <Skirting plan={plan} />
     </>
   )
 }

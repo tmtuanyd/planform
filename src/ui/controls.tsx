@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
-import { formatLength, parseLength } from '../geometry/units.ts'
+import { formatSize, parseLengthWithin } from '../geometry/units.ts'
 import { useEditor } from '../store/editor.ts'
 
 const cx = (...names: (string | false | undefined)[]): string => names.filter(Boolean).join(' ')
@@ -96,13 +96,14 @@ interface LengthFieldProps {
   onChange: (mm: number) => void
 }
 
-/** A length in the current units. It accepts anything parseLength reads and keeps bad input visible. */
-export function LengthField({ label, value, range: [min, max], onChange }: LengthFieldProps) {
+/** A length in the current units. It accepts anything parseLength reads and explains bad input. */
+export function LengthField({ label, value, range, onChange }: LengthFieldProps) {
+  const [min, max] = range
   const units = useEditor((state) => state.units)
   const [draft, setDraft] = useState<string | null>(null)
   const id = useId()
-  const parsed = draft === null ? value : draft.trim() === '0' ? 0 : parseLength(draft, units)
-  const problem = parsed === null ? 'Enter a length' : parsed < min || parsed > max ? `Use ${formatLength(min, units)} to ${formatLength(max, units)}` : null
+  const parsed = draft === null ? value : parseLengthWithin(draft, units, range)
+  const problem = parsed === null ? 'Enter a length' : parsed < min || parsed > max ? `Use ${formatSize(min, units)} to ${formatSize(max, units)}` : null
 
   const commit = () => {
     if (draft !== null && parsed !== null && !problem && Math.abs(parsed - value) > 0.005) onChange(parsed)
@@ -117,7 +118,7 @@ export function LengthField({ label, value, range: [min, max], onChange }: Lengt
         id={id}
         inputMode="decimal"
         className={cx('figures h-8 w-full rounded-md border bg-surface px-2 transition-colors hover:border-line-strong', problem ? 'border-warn' : 'border-line')}
-        value={draft ?? formatLength(value, units)}
+        value={draft ?? formatSize(value, units)}
         aria-invalid={problem !== null}
         aria-describedby={problem ? `${id}-problem` : undefined}
         onFocus={(event) => event.target.select()}

@@ -5,6 +5,7 @@ import { FINISHES } from '../catalogue/catalogue.ts'
 import { FLOORS, isOutdoor } from '../catalogue/surfaces.ts'
 import type { EntityId } from '../plan/ids.ts'
 import type { Plan } from '../plan/schema.ts'
+import { doorsByWall, solidStretches, wallPoint } from '../plan/solids.ts'
 import { roomRegions, structureOf } from '../plan/structure.ts'
 import { furnitureParts } from './furniture.ts'
 import { Instanced } from './Instanced.tsx'
@@ -21,7 +22,7 @@ export interface HomeEvents {
 
 const wallMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })
 const slabMaterial = new MeshStandardMaterial({ color: '#d5d0c5', roughness: 0.9 })
-const ceilingMaterial = new MeshStandardMaterial({ color: '#f6f4ef', roughness: 1, shadowSide: DoubleSide })
+const ceilingMaterial = new MeshStandardMaterial({ color: '#fbfaf7', roughness: 1, shadowSide: DoubleSide, emissive: '#fff6ea', emissiveIntensity: 0.14 })
 const unitBox = new BoxGeometry(1, 1, 1)
 
 export const Walls = memo(function Walls({ plan, cutHeight, topColor, onPick }: { plan: Plan; cutHeight: number; topColor: string; onPick: HomeEvents['onPick'] | undefined }) {
@@ -122,6 +123,19 @@ export const Openings = memo(function Openings({ plan, cutHeight, onPick }: { pl
       }
     />
   ))
+})
+
+/** Skirting boards along every wall between the doorways. Only worth drawing at eye level. */
+export const Skirting = memo(function Skirting({ plan }: { plan: Plan }) {
+  const matrices = useMemo(() => {
+    const doors = doorsByWall(plan)
+    return [...structureOf(plan).footprints].flatMap(([wallId, wall]) =>
+      solidStretches(wall, doors.get(wallId) ?? []).map(([from, to]) =>
+        barMatrix({ material: 'joinery', centre: wallPoint(wall, (from + to) / 2, 0), angle: Math.atan2(wall.dir.y, wall.dir.x), length: to - from, thickness: wall.thickness + 26, low: 0, high: 85 }),
+      ),
+    )
+  }, [plan])
+  return <Instanced geometry={unitBox} material={MATERIALS.joinery} matrices={matrices} colors={null} castShadow={false} />
 })
 
 /** Furniture grouped by type and size, so twelve equal chairs cost the same draw calls as one. */

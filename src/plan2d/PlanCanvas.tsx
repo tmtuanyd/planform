@@ -56,11 +56,8 @@ export function PlanCanvas({ canEditWalls }: { canEditWalls: boolean }) {
   useEffect(
     () =>
       useEditor.subscribe((state, previous) => {
-        const last = state.history.past.at(-1)
         const element = svg.current
-        if (state.history === previous.history || last === previous.history.past.at(-1) || !element) return
-        const wasOpened = last?.command.type === 'replace' || previous.history.past.at(-1)?.command.type === 'replace'
-        if (wasOpened) fit({ width: element.clientWidth, height: element.clientHeight })
+        if (state.opened !== previous.opened && element) fit({ width: element.clientWidth, height: element.clientHeight })
       }),
     [fit],
   )

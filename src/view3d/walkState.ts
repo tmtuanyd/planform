@@ -1,7 +1,7 @@
 import { isOutdoor } from '../catalogue/surfaces.ts'
 import { findClearSpot, walk, type Blocker } from '../geometry/collision.ts'
-import { clearance, type Polygon } from '../geometry/polygon.ts'
-import type { Point } from '../geometry/vec.ts'
+import { boundsOf, clearance, edgesOf, type Polygon } from '../geometry/polygon.ts'
+import { cross, distance, sub, type Point } from '../geometry/vec.ts'
 import type { Plan } from '../plan/schema.ts'
 import { roomRegions } from '../plan/structure.ts'
 
@@ -66,37 +66,54 @@ export class Walker {
   }
 }
 
-/** Starts at a free spot in the largest indoor room, looking towards its longest view. */
+/** Starts in the largest indoor room, at the free spot that shows the most of it, facing a clear path. */
 export function startWalk(plan: Plan, blockers: readonly Blocker[]): Walker {
   const rooms = roomRegions(plan).sort((p, q) => Number(isOutdoor(p.room.floor)) - Number(isOutdoor(q.room.floor)) || q.region.area - p.region.area)
   const region = rooms[0]?.region
-  const position = (region && freeSpot(region.outline, region.holes, region.label, blockers)) ?? { x: 0, y: 0 }
-  return new Walker(position, longestView(position, blockers), blockers)
+  const view = region && bestView(region.outline, region.holes, blockers)
+  return new Walker(view?.at ?? { x: 0, y: 0 }, view?.heading ?? 0, blockers)
 }
 
-/** The clear floor point nearest to `wanted`, searched in widening rings. */
-function freeSpot(outline: Polygon, holes: readonly Polygon[], wanted: Point, blockers: readonly Blocker[]): Point | null {
-  for (let ring = 0; ring <= 24; ring++) {
-    const count = ring === 0 ? 1 : 12
-    for (let i = 0; i < count; i++) {
-      const angle = (i * 2 * Math.PI) / count
-      const spot = { x: wanted.x + Math.cos(angle) * ring * 200, y: wanted.y + Math.sin(angle) * ring * 200 }
-      const settled = findClearSpot(spot, RADIUS + 60, blockers)
-      const isClear = settled !== null && Math.hypot(settled.x - spot.x, settled.y - spot.y) < 1
-      if (isClear && clearance(outline, holes, spot) > RADIUS) return spot
+const GRID = 450
+const HEADINGS = 24
+/** The first steps must be free, so that pressing forward does something. */
+const CLEAR_AHEAD = 1200
+/** Directions across the field of view, relative to the heading. */
+const FAN = [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6]
+
+function bestView(outline: Polygon, holes: readonly Polygon[], blockers: readonly Blocker[]): { at: Point; heading: number } | null {
+  const bounds = boundsOf(outline)
+  if (!bounds) return null
+  const edges = [outline, ...holes].flatMap((ring) => [...edgesOf(ring)])
+  let best: { at: Point; heading: number; score: number } | null = null
+  for (let x = bounds.minX + GRID; x < bounds.maxX; x += GRID) {
+    for (let y = bounds.minY + GRID; y < bounds.maxY; y += GRID) {
+      const at = { x, y }
+      const settled = clearance(outline, holes, at) > RADIUS ? findClearSpot(at, RADIUS + 60, blockers) : null
+      if (!settled || distance(settled, at) > 1) continue
+      for (let i = 0; i < HEADINGS; i++) {
+        const heading = (i * 2 * Math.PI) / HEADINGS
+        const ahead = { x: x + Math.sin(heading) * CLEAR_AHEAD, y: y - Math.cos(heading) * CLEAR_AHEAD }
+        if (distance(walk(at, sub(ahead, at), RADIUS, blockers), ahead) > 1) continue
+        const score = FAN.reduce((sum, offset) => sum + sightLine(at, heading + offset, edges), 0)
+        if (!best || score > best.score) best = { at, heading, score }
+      }
     }
   }
-  return null
+  return best
 }
 
-function longestView(from: Point, blockers: readonly Blocker[]): number {
-  let best = { heading: 0, reach: -1 }
-  for (let i = 0; i < 24; i++) {
-    const heading = (i * Math.PI) / 12
-    const at = (reach: number): Point => ({ x: from.x + Math.sin(heading) * reach, y: from.y - Math.cos(heading) * reach })
-    let reach = 0
-    while (reach < 12_000 && !blockers.some((b) => clearance(b.polygon, [], at(reach)) > 0)) reach += 250
-    if (reach > best.reach) best = { heading, reach }
+/** Distance to the wall in a direction, ignoring furniture. */
+function sightLine(from: Point, heading: number, edges: readonly (readonly [Point, Point])[]): number {
+  const dir = { x: Math.sin(heading), y: -Math.cos(heading) }
+  let nearest = Infinity
+  for (const [a, b] of edges) {
+    const edge = sub(b, a)
+    const facing = cross(dir, edge)
+    if (Math.abs(facing) < 1e-9) continue
+    const reach = cross(sub(a, from), edge) / facing
+    const along = cross(sub(a, from), dir) / facing
+    if (reach > 0 && along >= 0 && along <= 1) nearest = Math.min(nearest, reach)
   }
-  return best.heading
+  return nearest
 }

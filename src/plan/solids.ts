@@ -71,27 +71,31 @@ function sweptArea({ pivot, closed, open, width }: DoorLeaf): Polygon {
   return [pivot, closed, towards(0.33), towards(0.67), open]
 }
 
-/** The convex parts of a wall that are solid at floor level: everything except doorways. */
-function solidParts(wall: WallFootprint, doors: readonly Door[]): Polygon[] {
-  const half = wall.thickness / 2
-  const parts: Polygon[] = []
+/** The stretches of a wall that are solid at floor level, measured from its `a` corner. */
+export function solidStretches(wall: WallFootprint, doors: readonly Door[]): [from: number, to: number][] {
+  const stretches: [number, number][] = []
   let from = wall.span[0]
-  const block = (start: number, end: number) => {
-    if (end - start > 1) parts.push([wallPoint(wall, start, -half), wallPoint(wall, end, -half), wallPoint(wall, end, half), wallPoint(wall, start, half)])
-  }
   for (const door of [...doors].sort((p, q) => p.offset - q.offset)) {
-    block(from, door.offset - door.width / 2)
+    stretches.push([from, door.offset - door.width / 2])
     // Half of a sliding door is always closed by its fixed panel.
     from = door.style === 'sliding' ? door.offset : door.offset + door.width / 2
   }
-  block(from, wall.span[1])
-  // Mitred ends are convex on their own.
-  parts.push([wall.left[0], wallPoint(wall, wall.span[0], -half), wallPoint(wall, wall.span[0], half), wall.right[0], ...wall.startCap.slice(1).map((edge) => edge.from)])
-  parts.push([wallPoint(wall, wall.span[1], -half), wall.left[1], ...wall.endCap.slice(1).map((edge) => edge.from), wall.right[1], wallPoint(wall, wall.span[1], half)])
-  return parts
+  stretches.push([from, wall.span[1]])
+  return stretches.filter(([start, end]) => end - start > 1)
 }
 
-function doorsByWall(plan: Plan): Map<WallId, Door[]> {
+/** The same as convex outlines, with the mitred ends of the wall. */
+function solidParts(wall: WallFootprint, doors: readonly Door[]): Polygon[] {
+  const half = wall.thickness / 2
+  const [first, last] = wall.span
+  return [
+    ...solidStretches(wall, doors).map(([start, end]) => [wallPoint(wall, start, -half), wallPoint(wall, end, -half), wallPoint(wall, end, half), wallPoint(wall, start, half)]),
+    [wall.left[0], wallPoint(wall, first, -half), wallPoint(wall, first, half), wall.right[0], ...wall.startCap.slice(1).map((edge) => edge.from)],
+    [wallPoint(wall, last, -half), wall.left[1], ...wall.endCap.slice(1).map((edge) => edge.from), wall.right[1], wallPoint(wall, last, half)],
+  ]
+}
+
+export function doorsByWall(plan: Plan): Map<WallId, Door[]> {
   return Map.groupBy(
     Object.values(plan.openings).filter((opening) => opening.kind === 'door'),
     (door) => door.wallId,

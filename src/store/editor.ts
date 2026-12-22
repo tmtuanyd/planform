@@ -3,7 +3,7 @@ import type { ItemType } from '../catalogue/catalogue.ts'
 import type { Placement } from '../geometry/placement.ts'
 import type { UnitSystem } from '../geometry/units.ts'
 import { applyCommand, type Command, type OpeningSpec } from '../plan/commands.ts'
-import { execute, executeMerged, redo, startHistory, undo, type History } from '../plan/history.ts'
+import { execute, executeMerged, redo, startHistory, undo, type History, type HistoryEntry } from '../plan/history.ts'
 import { exists, type EntityId } from '../plan/ids.ts'
 import type { Plan } from '../plan/schema.ts'
 
@@ -25,6 +25,8 @@ export interface Notice {
 
 interface EditorState {
   history: History
+  /** Goes up each time another plan is opened, so the views know to frame it. */
+  opened: number
   /** A drag in progress: the command it would run now, and the plan that would give. */
   preview: { command: Command; plan: Plan } | null
   selection: EntityId | null
@@ -64,9 +66,10 @@ const MERGE_WINDOW = 1200
 let lastMerge = { key: '', at: 0 }
 
 export const useEditor = create<EditorState>()((set, get) => {
-  const applyHistory = (history: History) =>
+  const applyHistory = (history: History, step: HistoryEntry | undefined) =>
     set((state) => ({
       history,
+      opened: state.opened + (step?.command.type === 'replace' ? 1 : 0),
       preview: null,
       selection: state.selection && exists(history.plan, state.selection) ? state.selection : null,
     }))
@@ -74,6 +77,7 @@ export const useEditor = create<EditorState>()((set, get) => {
   return {
     // Replaced by startEditor() before the first render.
     history: startHistory({ name: 'Untitled plan', nodes: {}, walls: {}, openings: {}, rooms: {}, items: {}, nextId: 1 }),
+    opened: 0,
     preview: null,
     selection: null,
     tool: { kind: 'select' },
@@ -98,7 +102,7 @@ export const useEditor = create<EditorState>()((set, get) => {
         set({ preview: null })
         return
       }
-      applyHistory(next)
+      applyHistory(next, next.past.at(-1))
       const lost = countLostOpenings(command, history.plan, next.plan)
       if (lost > 0) get().notify('info', `${lost === 1 ? 'A door or window no longer fits its wall and was' : `${lost} doors and windows no longer fit their walls and were`} removed.`)
     },
@@ -112,11 +116,13 @@ export const useEditor = create<EditorState>()((set, get) => {
     },
     undo: () => {
       lastMerge = { key: '', at: 0 }
-      applyHistory(undo(get().history))
+      const { history } = get()
+      applyHistory(undo(history), history.past.at(-1))
     },
     redo: () => {
       lastMerge = { key: '', at: 0 }
-      applyHistory(redo(get().history))
+      const { history } = get()
+      applyHistory(redo(history), history.future[0])
     },
     select: (selection) => set({ selection }),
     setTool: (tool) => set((state) => ({ tool, ghost: null, preview: null, selection: tool.kind === 'select' ? state.selection : null })),

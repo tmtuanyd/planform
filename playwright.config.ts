@@ -5,6 +5,8 @@ const PORT = 4102
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
+  // The 3D view is drawn in software here, so its first frames can take seconds.
+  expect: { timeout: 15_000 },
   retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: `http://localhost:${PORT}`,

@@ -27,7 +27,7 @@ export function Daylight({ hour, bounds, isInside, shadowSize }: { hour: number;
         target={target}
         position={[centre[0] + direction[0] * radius * 2, direction[1] * radius * 2, centre[2] + direction[2] * radius * 2]}
         color={sunColor(altitude)}
-        intensity={(isInside ? 5.5 : 3.4) * strength}
+        intensity={(isInside ? 6.5 : 3.6) * strength}
         castShadow={strength > 0}
         shadow-mapSize={[shadowSize, shadowSize]}
         shadow-bias={-0.0004}
@@ -40,8 +40,8 @@ export function Daylight({ hour, bounds, isInside, shadowSize }: { hour: number;
         shadow-camera-near={0.1}
         shadow-camera-far={radius * 4}
       />
-      <hemisphereLight args={['#e6eef5', '#c9b79f', (isInside ? 1.5 : 0.75) * day]} />
-      <Environment frames={1} resolution={128} environmentIntensity={(isInside ? 0.75 : 0.5) * day}>
+      <hemisphereLight args={['#eef3f7', '#d8c9b4', (isInside ? 1.7 : 1.05) * day]} />
+      <Environment frames={1} resolution={128} environmentIntensity={(isInside ? 0.8 : 0.6) * day}>
         <color attach="background" args={['#b9b7b0']} />
         <Lightformer form="rect" intensity={3.2} color="#fffaf0" position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} />
         <Lightformer form="rect" intensity={2.2} color="#dfeaf5" position={[-9, 3, -4]} rotation-y={Math.PI / 2} scale={[10, 5, 1]} />

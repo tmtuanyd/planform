@@ -19,6 +19,11 @@ export function formatLength(mm: number, units: UnitSystem): string {
   return `${feet}' ${text}"`
 }
 
+/** For fields and small parts: below a metre, centimetres read better than 0.10 m. */
+export function formatSize(mm: number, units: UnitSystem): string {
+  return units === 'metric' && mm < 1000 ? `${Math.round(mm) / 10} cm` : formatLength(mm, units)
+}
+
 export function formatArea(mm2: number, units: UnitSystem): string {
   if (units === 'metric') return `${(mm2 / 1e6).toFixed(1)} m²`
   return `${Math.round(mm2 / (FOOT * FOOT)).toLocaleString('en')} ft²`
@@ -63,4 +68,21 @@ export function parseLength(text: string, units: UnitSystem): number | null {
       if (units === 'imperial') return positive(value * FOOT)
       return positive(value >= 100 ? value : value * 1000)
   }
+}
+
+const BARE_NUMBER = new RegExp(`^${NUMBER}$`)
+
+/**
+ * Reads a length for a field with known limits. A bare number is metres or feet as usual, but
+ * when that is impossible here and centimetres or inches would fit, it means those: "12" in a
+ * wall thickness field is 12 cm. Returns null when the text is not a length at all.
+ */
+export function parseLengthWithin(text: string, units: UnitSystem, [min, max]: readonly [number, number]): number | null {
+  const input = text.trim()
+  if (min === 0 && /^0+$/.test(input)) return 0
+  const length = parseLength(input, units)
+  const isPossible = length !== null && length >= min && length <= max
+  if (isPossible || !BARE_NUMBER.test(input)) return length
+  const smaller = toNumber(input) * (units === 'metric' ? 10 : INCH)
+  return smaller >= min && smaller <= max ? smaller : length
 }

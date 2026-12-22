@@ -2,7 +2,7 @@ import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { CATALOGUE, CATEGORIES, entryOf, ITEM_TYPES, type ItemType } from '../catalogue/catalogue.ts'
 import { symbolFor } from '../catalogue/symbols.ts'
-import { formatLength } from '../geometry/units.ts'
+import { formatSize } from '../geometry/units.ts'
 import { LIMITS } from '../plan/schema.ts'
 import { Shape } from '../plan2d/layers.tsx'
 import { useEditor, type Tool } from '../store/editor.ts'
@@ -14,7 +14,8 @@ export function ToolPanel() {
   const tool = useEditor((state) => state.tool)
   if (tool.kind === 'select') return null
   return (
-    <aside aria-label="Tool options" className="flex w-60 shrink-0 flex-col overflow-hidden border-r border-line bg-surface">
+    // Floats over the canvas. If it took space, picking a tool would shift the drawing.
+    <aside aria-label="Tool options" className="animate-rise absolute top-3 left-3 z-10 flex max-h-[calc(100%-5.5rem)] w-60 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
       <PanelContent tool={tool} />
     </aside>
   )
@@ -54,10 +55,12 @@ function WallOptions({ title, children }: { title: string; children: string }) {
             key={preset.label}
             type="button"
             aria-pressed={shape.thickness === preset.thickness}
-            className="flex flex-1 flex-col items-center gap-1.5 rounded-lg border border-line px-1 pt-3 pb-1.5 text-xs hover:border-line-strong aria-pressed:border-accent aria-pressed:bg-accent-wash"
+            className="flex flex-1 flex-col items-center gap-1.5 rounded-lg border border-line px-1 py-2 text-xs hover:border-line-strong aria-pressed:border-accent aria-pressed:bg-accent-wash"
             onClick={() => setWallShape({ ...shape, thickness: preset.thickness })}
           >
-            <span className="w-full bg-ink" style={{ height: preset.thickness / 25 }} />
+            <span className="flex h-3 w-full items-center">
+              <span className="w-full bg-ink" style={{ height: preset.thickness / 25 }} />
+            </span>
             {preset.label}
           </button>
         ))}
@@ -85,7 +88,7 @@ function OpeningPresets({ presets, activeStyle, kind }: { presets: typeof DOOR_P
               onClick={() => setTool({ kind: 'opening', spec })}
             >
               <span className="font-medium">{label}</span>
-              <span className="figures text-soft">{formatLength(spec.width, units)}</span>
+              <span className="figures text-soft">{formatSize(spec.width, units)}</span>
             </button>
           </li>
         ))}

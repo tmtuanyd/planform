@@ -2,7 +2,7 @@ import { Copy, FlipHorizontal2, RotateCcw, RotateCw, Trash2, TriangleAlert } fro
 import { useMemo } from 'react'
 import { entryOf, FINISHES } from '../catalogue/catalogue.ts'
 import { FLOORS, isOutdoor, PAINTS } from '../catalogue/surfaces.ts'
-import { formatArea, formatLength } from '../geometry/units.ts'
+import { formatArea, formatLength, formatSize } from '../geometry/units.ts'
 import { distance } from '../geometry/vec.ts'
 import { endsOf } from '../plan/graphEdits.ts'
 import { isItemId, isNodeId, isOpeningId, isRoomId, isWallId } from '../plan/ids.ts'
@@ -199,7 +199,7 @@ function ItemPanel({ item, plan }: { item: Item; plan: Plan }) {
       ) : (
         <Field label="Size">
           <span className="figures">
-            {formatLength(item.width, units)} × {formatLength(item.depth, units)}
+            {formatSize(item.width, units)} × {formatSize(item.depth, units)}
           </span>
         </Field>
       )}
