@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { FINISH_IDS, ITEM_TYPES } from '../catalogue/catalogue.ts'
+import { FLOOR_IDS, PAINT_IDS } from '../catalogue/surfaces.ts'
 
 /**
  * The one description of a plan document. Types are inferred from it, and every file, share
@@ -24,12 +25,10 @@ export const LIMITS = {
   openingWidth: [300, 6000],
   openingHeight: [300, 6000],
   sill: [0, 5000],
+  itemSize: [100, 6000],
 } as const satisfies Record<string, readonly [number, number]>
 
 const within = ([min, max]: readonly [number, number]) => z.number().min(min).max(max)
-
-export const FLOORS = ['oak', 'walnut', 'herringbone', 'tile', 'slate', 'terrazzo', 'concrete', 'carpet', 'deck', 'grass'] as const
-const floor = z.enum(FLOORS)
 
 const node = z.object({ id: nodeId, x: coordinate, y: coordinate })
 const wall = z.object({ id: wallId, a: nodeId, b: nodeId, thickness: within(LIMITS.thickness), height: within(LIMITS.wallHeight) })
@@ -56,7 +55,9 @@ const opening = z.discriminatedUnion('kind', [door, window])
 const room = z.object({
   id: roomId,
   name: label,
-  floor,
+  floor: z.enum(FLOOR_IDS),
+  /** Wall colour on the sides that face this room. */
+  paint: z.enum(PAINT_IDS),
   /** The corners around the room and a point inside it, used to recognise it after an edit. */
   nodes: z.array(nodeId).max(5000),
   anchor: z.object({ x: coordinate, y: coordinate }),
@@ -67,6 +68,8 @@ const item = z.object({
   type: z.enum(ITEM_TYPES),
   x: coordinate,
   y: coordinate,
+  width: within(LIMITS.itemSize),
+  depth: within(LIMITS.itemSize),
   rotation: z.number().min(0).lt(360),
   finish: z.enum(FINISH_IDS),
 })
@@ -112,7 +115,6 @@ export type Door = z.infer<typeof door>
 export type Window = z.infer<typeof window>
 export type Room = z.infer<typeof room>
 export type Item = z.infer<typeof item>
-export type Floor = z.infer<typeof floor>
 export type NodeId = PlanNode['id']
 export type WallId = Wall['id']
 export type OpeningId = Opening['id']
@@ -120,6 +122,3 @@ export type RoomId = Room['id']
 export type ItemId = Item['id']
 
 export const emptyPlan = (name: string): Plan => ({ name, nodes: {}, walls: {}, openings: {}, rooms: {}, items: {}, nextId: 1 })
-
-/** Outdoor floors have no ceiling and do not count towards the internal area. */
-export const isOutdoor = (value: Floor): boolean => value === 'deck' || value === 'grass'

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from './commands.ts'
 import { readProject, writeProject } from './projectFile.ts'
@@ -29,6 +30,14 @@ describe('project files', () => {
 
   it('refuses a newer format instead of dropping what it does not know', () => {
     expect(reasonFor('{"format":"planform","version":999,"plan":{}}')).toMatch(/newer version/)
+  })
+
+  it('opens a file saved in format 1', () => {
+    // Written by the version of this code that used format 1, so it must not be regenerated.
+    const result = readProject(readFileSync(new URL('./fixtures/format-1.planform.json', import.meta.url), 'utf8'))
+    if (!result.ok) throw new Error(result.reason)
+    expect(Object.values(result.plan.items)).toMatchObject([{ type: 'doubleBed', width: 1700, depth: 2120 }, { type: 'desk', width: 1400, depth: 700 }])
+    expect(Object.values(result.plan.rooms)).toMatchObject([{ name: 'Bedroom', floor: 'carpet', paint: 'white' }, { name: 'Room 2', paint: 'white' }])
   })
 
   it('names the damaged part', () => {

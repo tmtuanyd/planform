@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { draftOf } from './graphEdits.ts'
+import { migrate } from './migrations.ts'
 import { planSchema, type Plan } from './schema.ts'
 import { settle } from './settle.ts'
 
-export const FILE_VERSION = 1
+export const FILE_VERSION = 2
 const FORMAT = 'planform'
 
 const envelope = z.object({ format: z.literal(FORMAT), version: z.int().positive(), plan: z.unknown() })
@@ -27,7 +28,7 @@ export function readProject(text: string): ReadResult {
   if (file.data.version > FILE_VERSION) {
     return { ok: false, reason: `This project was saved by a newer version of Planform (format ${file.data.version}). Reload the page to update, then try again.` }
   }
-  const result = planSchema.safeParse(file.data.plan)
+  const result = planSchema.safeParse(migrate(file.data.plan, file.data.version, FILE_VERSION))
   if (!result.success) {
     const issue = result.error.issues[0]
     return { ok: false, reason: `This project is damaged: ${issue?.path.join(' › ') ?? 'plan'} ${issue?.message ?? 'is not valid'}.` }

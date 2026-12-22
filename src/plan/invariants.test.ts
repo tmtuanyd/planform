@@ -33,7 +33,7 @@ function randomCommand(plan: Plan, random: ReturnType<typeof randomSource>): Com
   if (roll < 0.8) return { type: 'addOpening', wallId: wall.id, offset: random.next() * 4000, spec: random.next() < 0.5 ? DOOR : WINDOW }
   if (roll < 0.85 && opening) return { type: 'moveOpening', id: opening.id, wallId: wall.id, offset: random.next() * 4000 }
   if (roll < 0.92) return { type: 'remove', id: opening && random.next() < 0.5 ? opening.id : wall.id }
-  return { type: 'addItem', item: { type: random.pick(ITEM_TYPES) ?? 'sofa', ...random.point(), rotation: random.next() * 359, finish: 'oak' } }
+  return { type: 'addItem', item: { type: random.pick(ITEM_TYPES) ?? 'sofa', ...random.point(), width: 900, depth: 600, rotation: random.next() * 359, finish: 'oak' } }
 }
 
 function expectSound(plan: Plan): void {

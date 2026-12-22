@@ -8,19 +8,8 @@ import { structureOf } from './structure.ts'
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180
 
-export interface ItemSize {
-  width: number
-  depth: number
-  height: number
-}
-
-export function sizeOf(item: Pick<Item, 'type'>): ItemSize {
-  const { width, depth, height } = entryOf(item.type)
-  return { width, depth, height }
-}
-
 export function itemOutline(item: Item): Point[] {
-  const { width, depth } = sizeOf(item)
+  const { width, depth } = item
   const corners = [
     { x: -width / 2, y: -depth / 2 },
     { x: width / 2, y: -depth / 2 },
@@ -117,8 +106,8 @@ export function walkBlockers(plan: Plan): Blocker[] {
   const polygons: Polygon[] = []
   for (const [wallId, footprint] of structureOf(plan).footprints) polygons.push(...solidParts(footprint, doors.get(wallId) ?? []))
   for (const item of Object.values(plan.items)) {
-    const { elevation } = entryOf(item.type)
-    const isInTheWay = elevation < HEAD_HEIGHT && elevation + sizeOf(item).height > STEP_HEIGHT && entryOf(item.type).stacking !== 'flat'
+    const { elevation, height } = entryOf(item.type)
+    const isInTheWay = elevation < HEAD_HEIGHT && elevation + height > STEP_HEIGHT
     if (isInTheWay) polygons.push(itemOutline(item))
   }
   return polygons.map(makeBlocker).filter((blocker) => blocker !== null)
@@ -137,8 +126,8 @@ export function findConflicts(plan: Plan): Conflict[] {
   const solids = Object.values(plan.items)
     .map((item) => {
       const outline = itemOutline(item)
-      const { elevation, stacking } = entryOf(item.type)
-      return { item, outline, bounds: boundsOf(outline) as Bounds, low: elevation, high: elevation + sizeOf(item).height, stacking }
+      const { elevation, height, stacking } = entryOf(item.type)
+      return { item, outline, bounds: boundsOf(outline) as Bounds, low: elevation, high: elevation + height, stacking }
     })
     .sort((p, q) => p.bounds.minX - q.bounds.minX)
   const conflicts: Conflict[] = []

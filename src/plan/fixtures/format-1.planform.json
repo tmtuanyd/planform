@@ -1,0 +1,163 @@
+{
+ "format": "planform",
+ "version": 1,
+ "plan": {
+  "name": "Saved in format 1",
+  "nodes": {
+   "n1": {
+    "id": "n1",
+    "x": 0,
+    "y": 0
+   },
+   "n2": {
+    "id": "n2",
+    "x": 6000,
+    "y": 0
+   },
+   "n5": {
+    "id": "n5",
+    "x": 6000,
+    "y": 4000
+   },
+   "n8": {
+    "id": "n8",
+    "x": 0,
+    "y": 4000
+   },
+   "n14": {
+    "id": "n14",
+    "x": 3500,
+    "y": 0
+   },
+   "n15": {
+    "id": "n15",
+    "x": 3500,
+    "y": 4000
+   }
+  },
+  "walls": {
+   "w3": {
+    "id": "w3",
+    "a": "n1",
+    "b": "n14",
+    "thickness": 100,
+    "height": 2600
+   },
+   "w6": {
+    "id": "w6",
+    "a": "n2",
+    "b": "n5",
+    "thickness": 100,
+    "height": 2600
+   },
+   "w9": {
+    "id": "w9",
+    "a": "n5",
+    "b": "n15",
+    "thickness": 100,
+    "height": 2600
+   },
+   "w12": {
+    "id": "w12",
+    "a": "n8",
+    "b": "n1",
+    "thickness": 100,
+    "height": 2600
+   },
+   "w16": {
+    "id": "w16",
+    "a": "n14",
+    "b": "n15",
+    "thickness": 100,
+    "height": 2600
+   },
+   "w17": {
+    "id": "w17",
+    "a": "n14",
+    "b": "n2",
+    "thickness": 100,
+    "height": 2600
+   },
+   "w18": {
+    "id": "w18",
+    "a": "n15",
+    "b": "n8",
+    "thickness": 100,
+    "height": 2600
+   }
+  },
+  "openings": {
+   "o20": {
+    "kind": "door",
+    "style": "hinged",
+    "hinge": "start",
+    "swing": "right",
+    "width": 900,
+    "height": 2100,
+    "id": "o20",
+    "wallId": "w16",
+    "offset": 2000
+   },
+   "o21": {
+    "kind": "window",
+    "width": 1200,
+    "height": 1300,
+    "sill": 900,
+    "id": "o21",
+    "wallId": "w3",
+    "offset": 1700
+   }
+  },
+  "rooms": {
+   "r13": {
+    "id": "r13",
+    "name": "Bedroom",
+    "floor": "carpet",
+    "nodes": [
+     "n1",
+     "n14",
+     "n15",
+     "n8"
+    ],
+    "anchor": {
+     "x": 1750,
+     "y": 2000
+    }
+   },
+   "r19": {
+    "id": "r19",
+    "name": "Room 2",
+    "floor": "oak",
+    "nodes": [
+     "n14",
+     "n2",
+     "n5",
+     "n15"
+    ],
+    "anchor": {
+     "x": 4750,
+     "y": 2000
+    }
+   }
+  },
+  "items": {
+   "i22": {
+    "type": "doubleBed",
+    "x": 1200,
+    "y": 2800,
+    "rotation": 180,
+    "finish": "petrol",
+    "id": "i22"
+   },
+   "i23": {
+    "type": "desk",
+    "x": 5000,
+    "y": 500,
+    "rotation": 0,
+    "finish": "oak",
+    "id": "i23"
+   }
+  },
+  "nextId": 24
+ }
+}

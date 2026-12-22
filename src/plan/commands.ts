@@ -23,7 +23,7 @@ export type Command =
   | { type: 'addOpening'; wallId: WallId; offset: number; spec: OpeningSpec }
   | { type: 'moveOpening'; id: OpeningId; wallId: WallId; offset: number }
   | { type: 'updateOpening'; id: OpeningId; change: Partial<Pick<Door, 'width' | 'height' | 'style' | 'hinge' | 'swing'>> & Partial<Pick<Window, 'sill'>> }
-  | { type: 'updateRoom'; id: RoomId; change: Partial<Pick<Room, 'name' | 'floor'>> }
+  | { type: 'updateRoom'; id: RoomId; change: Partial<Pick<Room, 'name' | 'floor' | 'paint'>> }
   | { type: 'addItem'; item: Omit<Item, 'id'> }
   | { type: 'updateItem'; id: ItemId; change: Partial<Omit<Item, 'id' | 'type'>> }
   | { type: 'remove'; id: WallId | OpeningId | ItemId }

@@ -76,7 +76,7 @@ function matchRooms(previous: Plan['rooms'], detected: readonly DetectedRoom[], 
     const id: RoomId = `r${draft.nextId++}`
     const name = freeName(names)
     names.add(name)
-    rooms[id] = { id, name, floor: 'oak', nodes, anchor }
+    rooms[id] = { id, name, floor: 'oak', paint: 'white', nodes, anchor }
   })
   return rooms
 }
