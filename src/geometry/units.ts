@@ -16,7 +16,7 @@ export function formatLength(mm: number, units: UnitSystem): string {
   const inches = Math.abs(halves % 24) / 2
   const whole = Math.floor(inches)
   const text = `${whole === 0 && inches > 0 ? '' : whole}${inches > whole ? '½' : ''}`
-  return `${feet}′ ${text}″`
+  return `${feet}' ${text}"`
 }
 
 export function formatArea(mm2: number, units: UnitSystem): string {

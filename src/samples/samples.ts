@@ -1,0 +1,232 @@
+import { emptyPlan, type Plan } from '../plan/schema.ts'
+import { PlanBuilder } from './planBuilder.ts'
+
+export interface Sample {
+  id: string
+  label: string
+  summary: string
+  create: () => Plan
+}
+
+const OUTER = { thickness: 200, height: 2600 }
+const INNER = { thickness: 100, height: 2600 }
+const PARAPET = { thickness: 100, height: 1050 }
+
+function harbourFlat(): Plan {
+  return new PlanBuilder('Harbour flat')
+    .walls(OUTER, [[0, 0], [11400, 0], [11400, 8200], [0, 8200], [0, 0]])
+    .walls(INNER, [[5500, 0], [5500, 4700]], [[5500, 4700], [11400, 4700]], [[7300, 4700], [7300, 8200]], [[5500, 3400], [11400, 3400]], [[7900, 0], [7900, 3400]])
+    .walls(PARAPET, [[400, 8200], [400, 9900], [5000, 9900], [5000, 8200]])
+    .room([2500, 6500], 'Living and kitchen', 'oak', 'white')
+    .room([8000, 4000], 'Hall', 'oak', 'linen')
+    .room([6500, 1500], 'Bathroom', 'terrazzo', 'sage')
+    .room([9500, 1500], 'Second bedroom', 'carpet', 'sky')
+    .room([9500, 6500], 'Main bedroom', 'herringbone', 'blush')
+    .room([2500, 9000], 'Balcony', 'deck', 'white')
+    .door([11400, 4050], 950, { hinge: 'end' })
+    .door([5500, 4050], 1000, { style: 'open', height: 2300 })
+    .door([6500, 3400], 800, { swing: 'left' })
+    .door([8600, 3400], 850, { swing: 'left' })
+    .door([8000, 4700], 850)
+    .door([2600, 8200], 2800, { style: 'sliding', height: 2250 })
+    .window([5850, 8200], 1700, 1500, 700)
+    .window([9300, 8200], 2200, 1500, 700)
+    .window([0, 4000], 1500, 1400, 800)
+    .window([0, 6300], 1700, 1400, 800)
+    .window([3160, 0], 1300, 1000, 1150)
+    .window([6700, 0], 700, 800, 1350)
+    .window([8900, 0], 1500, 1300, 900)
+    // Kitchen along the north wall.
+    .item('fridge', [410, 435], 0)
+    .item('baseUnit', [1410, 415], 0, { width: 1400 })
+    .item('hobUnit', [2410, 415], 0)
+    .item('sinkUnit', [3160, 415], 0)
+    .item('baseUnit', [4525, 415], 0, { width: 1830 })
+    .item('wallUnit', [1560, 278], 0, { width: 1700 })
+    .item('wallUnit', [4660, 278], 0, { width: 1560 })
+    .item('island', [2700, 2000], 0)
+    .item('barStool', [2100, 2600], 180)
+    .item('barStool', [2700, 2600], 180)
+    .item('barStool', [3300, 2600], 180)
+    .item('pendant', [2250, 2000], 0)
+    .item('pendant', [3150, 2000], 0)
+    .item('diningTable', [1700, 4020], 0)
+    .item('diningChair', [1250, 3480], 0)
+    .item('diningChair', [2150, 3480], 0)
+    .item('diningChair', [1250, 4560], 180)
+    .item('diningChair', [2150, 4560], 180)
+    // Living area.
+    .item('rug', [4850, 6450], 90, { width: 2900, depth: 2300 })
+    .item('cornerSofa', [3600, 6450], 270)
+    .item('coffeeTable', [5150, 6250], 90)
+    .item('armchair', [5450, 7560], 200)
+    .item('mediaUnit', [7035, 6400], 90, { width: 2000 })
+    .item('bookcase', [6350, 4915], 0, { width: 1500 })
+    .item('floorLamp', [3000, 4850], 0)
+    .item('plant', [6930, 7780], 0)
+    .item('desk', [455, 6300], 270)
+    .item('officeChair', [960, 6300], 90, { finish: 'moss' })
+    .item('plant', [420, 7780], 0)
+    // Balcony.
+    .item('roundTable', [2700, 9150], 0, { finish: 'chalk' })
+    .item('diningChair', [1950, 9150], 270, { finish: 'moss' })
+    .item('diningChair', [3450, 9150], 90, { finish: 'moss' })
+    .item('plant', [760, 9500], 0)
+    // Hall.
+    .item('rug', [7700, 4050], 0, { width: 3000, depth: 750, finish: 'petrol' })
+    .item('dresser', [9700, 3660], 0, { width: 1000, depth: 400, finish: 'walnut' })
+    // Bathroom.
+    .item('bath', [6400, 480], 0)
+    .item('washer', [7550, 405], 0)
+    .item('basin', [7605, 1400], 90, { width: 1000 })
+    .item('toilet', [7515, 2450], 90)
+    // Second bedroom.
+    .item('desk', [8900, 455], 0)
+    .item('officeChair', [8900, 960], 180)
+    .item('singleBed', [10750, 1160], 0)
+    .item('nightstand', [10010, 305], 0)
+    .item('bookcase', [8115, 1700], 270)
+    .item('wardrobe', [10250, 3045], 180)
+    .item('rug', [9500, 1900], 0, { width: 1500, depth: 1100, finish: 'mustard' })
+    // Main bedroom.
+    .item('rug', [9800, 6600], 90, { width: 2700, depth: 2000, finish: 'chalk' })
+    .item('doubleBed', [10235, 6600], 90)
+    .item('nightstand', [11095, 5510], 90)
+    .item('nightstand', [11095, 7690], 90)
+    .item('wardrobe', [9650, 5055], 0, { width: 2200 })
+    .item('dresser', [7595, 6950], 270, { finish: 'walnut' })
+    .item('plant', [7700, 7820], 0)
+    .build()
+}
+
+function cornerStudio(): Plan {
+  return new PlanBuilder('Corner studio')
+    .walls(OUTER, [[0, 0], [7000, 0], [7000, 4200], [5400, 5800], [0, 5800], [0, 0]])
+    .walls(INNER, [[2200, 0], [2200, 2400], [0, 2400]])
+    .room([4500, 3500], 'Studio', 'herringbone', 'white')
+    .room([1000, 1000], 'Shower room', 'slate', 'white')
+    .door([2900, 0], 900, { hinge: 'start' })
+    .door([2200, 1750], 750, { swing: 'left', hinge: 'end' })
+    .window([6200, 5000], 1700, 1500, 700)
+    .window([3600, 5800], 2200, 1500, 700)
+    .window([1100, 5800], 900, 1500, 700)
+    .window([5350, 0], 1000, 900, 1200)
+    .window([900, 0], 600, 700, 1500)
+    .item('fridge', [4000, 435], 0)
+    .item('hobUnit', [4600, 415], 0, { finish: 'petrol' })
+    .item('sinkUnit', [5350, 415], 0, { finish: 'petrol' })
+    .item('baseUnit', [6345, 415], 0, { width: 1090, finish: 'petrol' })
+    .item('wallUnit', [6395, 278], 0, { width: 990 })
+    .item('roundTable', [5000, 2000], 0)
+    .item('diningChair', [4330, 2000], 270, { finish: 'mustard' })
+    .item('diningChair', [5670, 2000], 90, { finish: 'mustard' })
+    .item('pendant', [5000, 2000], 0)
+    .item('doubleBed', [1165, 4650], 270, { width: 1600, finish: 'clay' })
+    .item('nightstand', [305, 3560], 270)
+    .item('wardrobe', [1150, 2755], 0, { width: 1900 })
+    .item('rug', [4500, 4300], 90, { width: 2300, depth: 1900 })
+    .item('sofa', [3300, 4300], 270, { width: 1900, finish: 'moss' })
+    .item('coffeeTable', [4500, 4250], 90, { width: 900, depth: 500 })
+    .item('mediaUnit', [6685, 3100], 90, { width: 1500 })
+    .item('floorLamp', [3100, 5470], 0)
+    .item('plant', [5050, 5380], 0)
+    .item('shower', [555, 555], 0)
+    .item('toilet', [1450, 435], 0)
+    .item('basin', [345, 1750], 270, { width: 700 })
+    .build()
+}
+
+function courtyardHouse(): Plan {
+  return new PlanBuilder('Courtyard house')
+    .walls({ thickness: 300, height: 2800 }, [[0, 0], [12000, 0], [12000, 10000], [0, 10000], [0, 0]])
+    .walls({ thickness: 200, height: 2800 }, [[4200, 3400], [7800, 3400], [7800, 6600], [4200, 6600], [4200, 3400]])
+    .walls(
+      { thickness: 120, height: 2800 },
+      [[7800, 0], [7800, 3400]],
+      [[0, 3400], [4200, 3400]],
+      [[0, 6600], [4200, 6600]],
+      [[7800, 6600], [12000, 6600]],
+      [[4200, 6600], [4200, 10000]],
+      [[7800, 6600], [7800, 10000]],
+      [[2100, 3400], [2100, 6600]],
+    )
+    .room([6000, 5000], 'Courtyard', 'grass', 'white')
+    .room([3000, 1500], 'Kitchen and dining', 'terrazzo', 'white')
+    .room([10000, 3000], 'Living room', 'walnut', 'linen')
+    .room([1000, 5000], 'Shower room', 'tile', 'sky')
+    .room([3000, 5000], 'Passage', 'walnut', 'white')
+    .room([2000, 8500], 'Guest bedroom', 'carpet', 'sage')
+    .room([6000, 8500], 'Bathroom', 'slate', 'white')
+    .room([10000, 8500], 'Main bedroom', 'walnut', 'ochre')
+    .door([8700, 0], 1000)
+    .door([7800, 1700], 1800, { style: 'open', height: 2400 })
+    .door([3200, 3400], 900, { style: 'open' })
+    .door([2100, 5000], 800)
+    .door([3200, 6600], 850)
+    .door([8500, 6600], 850)
+    .door([7800, 8900], 850, { swing: 'right' })
+    .door([6000, 3400], 2600, { style: 'sliding', height: 2300 })
+    .door([7800, 5000], 2400, { style: 'sliding', height: 2300 })
+    .window([6000, 6600], 1600, 900, 1300)
+    .window([4200, 5000], 1600, 2000, 300)
+    .window([2400, 0], 1800, 1000, 1200)
+    .window([6000, 0], 1800, 1500, 800)
+    .window([12000, 2600], 2600, 1700, 600)
+    .window([12000, 8300], 1800, 1500, 800)
+    .window([2100, 10000], 1800, 1500, 800)
+    .window([9900, 10000], 2000, 1500, 800)
+    .window([0, 5000], 700, 700, 1600)
+    .item('fridge', [460, 485], 0)
+    .item('baseUnit', [1410, 465], 0, { width: 1290, finish: 'ink' })
+    .item('sinkUnit', [2505, 465], 0, { finish: 'ink' })
+    .item('hobUnit', [3255, 465], 0, { finish: 'ink' })
+    .item('baseUnit', [4155, 465], 0, { finish: 'ink' })
+    .item('island', [2300, 2000], 0, { finish: 'oak', width: 2200 })
+    .item('barStool', [1700, 2590], 180, { finish: 'ink' })
+    .item('barStool', [2300, 2590], 180, { finish: 'ink' })
+    .item('barStool', [2900, 2590], 180, { finish: 'ink' })
+    .item('diningTable', [6000, 1500], 0, { width: 2000 })
+    .item('diningChair', [5400, 960], 0)
+    .item('diningChair', [6000, 960], 0)
+    .item('diningChair', [6600, 960], 0)
+    .item('diningChair', [5400, 2040], 180)
+    .item('diningChair', [6000, 2040], 180)
+    .item('diningChair', [6600, 2040], 180)
+    .item('pendant', [5600, 1500], 0)
+    .item('pendant', [6400, 1500], 0)
+    .item('rug', [10200, 3500], 0, { width: 3000, depth: 2400, finish: 'clay' })
+    .item('sofa', [10150, 5000], 180, { width: 2500, finish: 'petrol' })
+    .item('coffeeTable', [10200, 3650], 0)
+    .item('armchair', [8950, 3000], 285, { finish: 'mustard' })
+    .item('mediaUnit', [10700, 365], 0, { width: 2000, finish: 'walnut' })
+    .item('floorLamp', [11640, 4900], 0)
+    .item('plant', [11500, 6200], 0)
+    .item('bookcase', [10300, 6375], 180, { width: 1700, finish: 'walnut' })
+    .item('shower', [610, 3915], 0)
+    .item('toilet', [485, 6100], 270)
+    .item('basin', [395, 5000], 270)
+    .item('plant', [4800, 4000], 0)
+    .item('plant', [7200, 6000], 0)
+    .item('armchair', [5200, 5700], 215, { finish: 'chalk' })
+    .item('sideTable', [6000, 5900], 0)
+    .item('doubleBed', [1215, 8500], 270, { width: 1500, finish: 'moss' })
+    .item('nightstand', [355, 7450], 270)
+    .item('wardrobe', [3835, 8700], 90, { width: 1700 })
+    .item('bath', [6000, 9470], 180)
+    .item('basin', [4505, 7900], 270, { width: 1200 })
+    .item('toilet', [7405, 7300], 90)
+    .item('washer', [4565, 7005], 270)
+    .item('rug', [10300, 8300], 90, { width: 2800, depth: 2200, finish: 'sand' })
+    .item('doubleBed', [10785, 8300], 90, { width: 1800, finish: 'slate' })
+    .item('nightstand', [11645, 7150], 90, { finish: 'walnut' })
+    .item('nightstand', [11645, 9450], 90, { finish: 'walnut' })
+    .item('dresser', [8110, 7950], 270, { width: 700, finish: 'walnut' })
+    .build()
+}
+
+export const SAMPLES: readonly [Sample, ...Sample[]] = [
+  { id: 'harbour', label: 'Harbour flat', summary: 'Two bedrooms and a balcony', create: harbourFlat },
+  { id: 'studio', label: 'Corner studio', summary: 'One room with an angled wall', create: cornerStudio },
+  { id: 'courtyard', label: 'Courtyard house', summary: 'Rooms around a garden', create: courtyardHouse },
+  { id: 'empty', label: 'Empty plan', summary: 'Start with the first wall', create: () => emptyPlan('Untitled plan') },
+]

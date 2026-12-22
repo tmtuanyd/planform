@@ -33,7 +33,7 @@ describe('parseLength', () => {
 })
 
 describe('formatting', () => {
-  it('carries inches into feet when rounding', () => expect(formatLength(3657, 'imperial')).toBe('12′ 0″'))
+  it('carries inches into feet when rounding', () => expect(formatLength(3657, 'imperial')).toBe('12\' 0"'))
   it('writes areas in the current system', () => {
     expect(formatArea(12_340_000, 'metric')).toBe('12.3 m²')
     expect(formatArea(9_290_304, 'imperial')).toBe('100 ft²')

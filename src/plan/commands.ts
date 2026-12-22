@@ -2,6 +2,7 @@ import { entryOf, type ItemType } from '../catalogue/catalogue.ts'
 import { nearestFreeOffset } from '../geometry/openings.ts'
 import { roundMm, type Point } from '../geometry/vec.ts'
 import { addNode, addWall, dissolveStraightCorner, draftOf, removeWall } from './graphEdits.ts'
+import { isItemId, isOpeningId } from './ids.ts'
 import { dragWallBy, moveCorners, resizeWallMoves, type CornerMove } from './moves.ts'
 import type { Door, Item, ItemId, NodeId, Opening, OpeningId, Plan, Room, RoomId, Wall, WallId, Window } from './schema.ts'
 import { settle } from './settle.ts'
@@ -147,9 +148,6 @@ function remove(plan: Plan, id: WallId | OpeningId | ItemId): Plan {
   dissolveStraightCorner(draft, wall.b)
   return settle(plan, draft)
 }
-
-const isItemId = (id: string): id is ItemId => id.startsWith('i')
-const isOpeningId = (id: string): id is OpeningId => id.startsWith('o')
 
 /** A short description for the undo and redo buttons, such as "move sofa". */
 export function describeCommand(command: Command, before: Plan): string {
