@@ -81,7 +81,8 @@ function solidParts(wall: WallFootprint, doors: readonly Door[]): Polygon[] {
   }
   for (const door of [...doors].sort((p, q) => p.offset - q.offset)) {
     block(from, door.offset - door.width / 2)
-    from = door.offset + door.width / 2
+    // Half of a sliding door is always closed by its fixed panel.
+    from = door.style === 'sliding' ? door.offset : door.offset + door.width / 2
   }
   block(from, wall.span[1])
   // Mitred ends are convex on their own.

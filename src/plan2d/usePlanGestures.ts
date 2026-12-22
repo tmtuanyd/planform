@@ -27,15 +27,15 @@ interface Options {
   canEditWalls: boolean
 }
 
+function screenPoint(event: { clientX: number; clientY: number }, element: Element): Point {
+  const box = element.getBoundingClientRect()
+  return { x: event.clientX - box.left, y: event.clientY - box.top }
+}
+
 export function usePlanGestures({ svg, viewport, setViewport, canEditWalls }: Options) {
   const gesture = useRef<Gesture | null>(null)
   const pointers = useRef(new Map<number, Point>())
   const isSpaceHeld = useRef(false)
-
-  const screenPoint = (event: { clientX: number; clientY: number }): Point => {
-    const box = svg.current?.getBoundingClientRect()
-    return { x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) }
-  }
 
   const snapAt = (at: Point, isFree: boolean) => {
     const { history } = useEditor.getState()
@@ -49,7 +49,7 @@ export function usePlanGestures({ svg, viewport, setViewport, canEditWalls }: Op
     if (!element) return
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
-      const focus = screenPoint(event)
+      const focus = screenPoint(event, element)
       // Trackpads send small or diagonal steps for scrolling; a mouse wheel sends large vertical ones.
       const isMouseWheel = event.deltaX === 0 && Math.abs(event.deltaY) >= 80
       if (event.ctrlKey || event.metaKey || isMouseWheel) {
@@ -71,7 +71,7 @@ export function usePlanGestures({ svg, viewport, setViewport, canEditWalls }: Op
   }, [svg, setViewport])
 
   const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    const screen = screenPoint(event)
+    const screen = screenPoint(event, event.currentTarget)
     const at = toPlan(viewport, screen)
     pointers.current.set(event.pointerId, screen)
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -130,7 +130,7 @@ export function usePlanGestures({ svg, viewport, setViewport, canEditWalls }: Op
   }
 
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    const screen = screenPoint(event)
+    const screen = screenPoint(event, event.currentTarget)
     const at = toPlan(viewport, screen)
     const { tool, setPreview } = useEditor.getState()
 

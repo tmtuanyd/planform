@@ -161,9 +161,8 @@ export function duplicateSelection(): void {
   const { selection, history, run, select } = useEditor.getState()
   const item = selection && isItemId(selection) ? history.plan.items[selection] : undefined
   if (!item) return
-  const { id: _, ...copy } = item
   const id = `i${history.plan.nextId}` as const
-  run({ type: 'addItem', item: { ...copy, x: item.x + 200, y: item.y + 200 } })
+  run({ type: 'addItem', item: { ...item, x: item.x + 200, y: item.y + 200 } })
   select(id)
 }
 
