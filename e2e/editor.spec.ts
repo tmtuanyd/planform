@@ -95,8 +95,11 @@ test('walks through the home', async ({ page }) => {
   const marker = page.locator('[data-testid=mini-map] g')
   await expect(marker).toHaveAttribute('transform', /translate/)
   const before = await marker.getAttribute('transform')
-  await page.keyboard.down('KeyW')
-  await expect.poll(() => marker.getAttribute('transform')).not.toBe(before)
+  // The map appears before the 3D scene listens for keys. A held key repeats, so send repeats too.
+  await expect(async () => {
+    await page.keyboard.down('KeyW')
+    expect(await marker.getAttribute('transform')).not.toBe(before)
+  }).toPass({ timeout: 15_000 })
   await page.keyboard.up('KeyW')
   expect(errors).toEqual([])
 })
