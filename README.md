@@ -2,6 +2,8 @@
 
 A floor plan editor that runs in the browser. Draw a home in 2D, see it at once in 3D, furnish it, and walk through it.
 
+**Live demo: <https://planform-rho.vercel.app>**
+
 ![The Harbour flat sample: the plan on the left, the same home as a 3D model on the right](docs/images/split.jpg)
 
 It opens on a furnished sample home, so there is nothing to set up. No account, no server: plans stay in your browser.
