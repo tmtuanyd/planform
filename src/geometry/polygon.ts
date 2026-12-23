@@ -1,4 +1,4 @@
-import { cross, distanceToSegment, dot, rightNormal, sub, type Point } from './vec.ts'
+import { cross, dot, rightNormal, sub, type Point } from './vec.ts'
 
 export type Polygon = readonly Point[]
 
@@ -24,6 +24,8 @@ export function boundsOf(points: Iterable<Point>): Bounds | null {
 export const boundsOverlap = (a: Bounds, b: Bounds, margin: number): boolean =>
   a.minX <= b.maxX + margin && b.minX <= a.maxX + margin && a.minY <= b.maxY + margin && b.minY <= a.maxY + margin
 
+export const isWithin = (bounds: Bounds, p: Point): boolean => p.x >= bounds.minX && p.x <= bounds.maxX && p.y >= bounds.minY && p.y <= bounds.maxY
+
 /** Every edge of the closed loop, starting with the one from the last vertex to the first. */
 export function* edgesOf(polygon: Polygon): Generator<[Point, Point]> {
   let previous = polygon.at(-1)
@@ -41,22 +43,42 @@ export function signedArea(polygon: Polygon): number {
   return twice / 2
 }
 
+// The next two run hundreds of times per room while a wall is dragged, so they use plain loops
+// over coordinates instead of edgesOf() and the vector helpers. See docs/quality.md.
+
 export function containsPoint(polygon: Polygon, p: Point): boolean {
   let inside = false
-  for (const [a, b] of edgesOf(polygon)) {
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+  let a = polygon.at(-1)
+  for (const b of polygon) {
+    if (a && a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+    a = b
   }
   return inside
 }
 
+function squaredDistanceToRing(ring: Polygon, p: Point): number {
+  let nearest = Infinity
+  let a = ring.at(-1)
+  for (const b of ring) {
+    if (a) {
+      const [dx, dy] = [b.x - a.x, b.y - a.y]
+      const size = dx * dx + dy * dy
+      const t = size === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / size))
+      const x = a.x + t * dx - p.x
+      const y = a.y + t * dy - p.y
+      nearest = Math.min(nearest, x * x + y * y)
+    }
+    a = b
+  }
+  return nearest
+}
+
 /** Distance to the outline: positive inside the shape, negative outside it or inside a hole. */
 export function clearance(outline: Polygon, holes: readonly Polygon[], p: Point): number {
-  let nearest = Infinity
-  for (const ring of [outline, ...holes]) {
-    for (const [a, b] of edgesOf(ring)) nearest = Math.min(nearest, distanceToSegment(p, a, b))
-  }
+  let nearest = squaredDistanceToRing(outline, p)
+  for (const hole of holes) nearest = Math.min(nearest, squaredDistanceToRing(hole, p))
   const isInside = containsPoint(outline, p) && !holes.some((hole) => containsPoint(hole, p))
-  return isInside ? nearest : -nearest
+  return isInside ? Math.sqrt(nearest) : -Math.sqrt(nearest)
 }
 
 /**

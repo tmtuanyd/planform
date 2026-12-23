@@ -1,6 +1,6 @@
 import { fitSlots } from '../geometry/openings.ts'
 import type { DetectedRoom } from '../geometry/rooms.ts'
-import { containsPoint } from '../geometry/polygon.ts'
+import { boundsOf, containsPoint, isWithin } from '../geometry/polygon.ts'
 import { roundMm, roundPoint } from '../geometry/vec.ts'
 import { planarise, type Draft } from './graphEdits.ts'
 import type { Plan, Room, RoomId } from './schema.ts'
@@ -44,15 +44,23 @@ function fitOpenings(draft: Draft, footprints: ReturnType<typeof structureOf>['f
  * still inside. When a room is split, one part keeps the record and the other gets a new one.
  */
 function matchRooms(previous: Plan['rooms'], detected: readonly DetectedRoom[], draft: Draft): Plan['rooms'] {
-  const candidates = detected.flatMap((region, index) =>
-    Object.values(previous).flatMap((room) => {
-      const shared = room.nodes.filter((id) => region.nodes.includes(id)).length
-      const isAnchored = containsPoint(region.outline, room.anchor) && !region.holes.some((hole) => containsPoint(hole, room.anchor))
+  const known = Object.values(previous)
+  const candidates = detected.flatMap((region, index) => {
+    const corners = new Set(region.nodes)
+    const bounds = boundsOf(region.outline)
+    return known.flatMap((room) => {
+      let shared = 0
+      for (const id of room.nodes) if (corners.has(id)) shared++
+      const isAnchored =
+        bounds !== null &&
+        isWithin(bounds, room.anchor) &&
+        containsPoint(region.outline, room.anchor) &&
+        !region.holes.some((hole) => containsPoint(hole, room.anchor))
       if (shared < 2 && !isAnchored) return []
       const likeness = shared / new Set([...room.nodes, ...region.nodes]).size
       return [{ index, room, score: likeness + (isAnchored ? 0.5 : 0), area: region.area }]
-    }),
-  )
+    })
+  })
   candidates.sort((p, q) => q.score - p.score || q.area - p.area)
   const matches = new Map<number, Room>()
   const claimed = new Set<RoomId>()
@@ -65,12 +73,12 @@ function matchRooms(previous: Plan['rooms'], detected: readonly DetectedRoom[], 
   const names = new Set([...matches.values()].map((room) => room.name))
   const rooms: Plan['rooms'] = {}
   detected.forEach((region, index) => {
-    const known = matches.get(index)
+    const match = matches.get(index)
     const nodes = [...region.nodes]
     const anchor = roundPoint(region.label)
-    if (known) {
-      const isSame = known.anchor.x === anchor.x && known.anchor.y === anchor.y && known.nodes.join() === nodes.join()
-      rooms[known.id] = isSame ? known : { ...known, nodes, anchor }
+    if (match) {
+      const isSame = match.anchor.x === anchor.x && match.anchor.y === anchor.y && match.nodes.join() === nodes.join()
+      rooms[match.id] = isSame ? match : { ...match, nodes, anchor }
       return
     }
     const id: RoomId = `r${draft.nextId++}`

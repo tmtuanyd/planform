@@ -162,6 +162,10 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* Browsers ring a focused svg even after a click. The ring is for keyboard users. */
+.plan:focus:not(:focus-visible) {
+  outline: none;
+}
 .plan path,
 .plan rect,
 .plan ellipse,

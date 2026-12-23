@@ -16,7 +16,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "bench": "vitest bench --run"
+    "bench": "node scripts/bench.ts"
   },
   "dependencies": {
     "@fontsource-variable/mona-sans": "^5.3.1",
