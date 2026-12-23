@@ -71,7 +71,7 @@ The work as technical tasks. There is no backend, for the reasons in [decision 5
 
 ## Delivery
 
-### D1. CI with a size budget: written, not yet run on GitHub
+### D1. CI with a size budget: done
 **Goal:** nothing that breaks the checks reaches the main branch.
 **Accepted when:** lint, types, tests, build, size budget and browser tests run on every push.
-**Verified by:** running each command locally. The workflow itself runs for the first time after the repository is published.
+**Verified by:** the workflow on GitHub. Its first run failed on a race in the walk test, which was then fixed.
