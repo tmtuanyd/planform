@@ -103,10 +103,15 @@ async function openFromAddress(): Promise<void> {
 
 function watchForChanges(): void {
   let timer: number | undefined
+  let hasWarned = false
   const save = (plan: Plan) => {
     clearTimeout(timer)
     timer = undefined
-    useSaveState.setState({ status: writeStorage(PLAN_KEY, writeProject(plan)) ? 'saved' : 'failed' })
+    const isSaved = writeStorage(PLAN_KEY, writeProject(plan))
+    useSaveState.setState({ status: isSaved ? 'saved' : 'failed' })
+    // Phones have no room for the status in the header, so everyone gets told once as well.
+    if (!isSaved && !hasWarned) useEditor.getState().notify('problem', 'This plan is not being saved. Export a project file to keep your work.')
+    hasWarned = !isSaved
   }
   useEditor.subscribe((state, previous) => {
     if (state.history.plan !== previous.history.plan) {
