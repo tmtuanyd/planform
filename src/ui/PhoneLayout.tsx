@@ -35,16 +35,18 @@ export function PhoneLayout({ stage }: { stage: ReactNode }) {
         <Logo />
         <PlanName />
         {!isWalking && <UndoRedo />}
-        <PlansMenu>
-          <MenuDivider />
-          <MenuItem icon={<Link />} label="Copy share link" onSelect={() => void copyShareLink()} />
-          <MenuItem icon={<Ruler />} label="Save drawing sheet, SVG" onSelect={() => void exportSheet()} />
-          <MenuItem icon={<Box />} label="Save 3D model, GLB" onSelect={() => void exportModel()} />
-          <MenuItem icon={<FileJson />} label="Save project file" onSelect={exportProject} />
-          <MenuDivider />
-          <MenuItem icon={<Moon />} label={theme === 'light' ? 'Use dark theme' : 'Use light theme'} onSelect={() => setTheme(theme === 'light' ? 'dark' : 'light')} />
-          <MenuItem icon={<Ruler />} label={units === 'metric' ? 'Use feet and inches' : 'Use metres'} onSelect={() => setUnits(units === 'metric' ? 'imperial' : 'metric')} />
-        </PlansMenu>
+        <div className="ml-auto">
+          <PlansMenu>
+            <MenuDivider />
+            <MenuItem icon={<Link />} label="Copy share link" onSelect={() => void copyShareLink()} />
+            <MenuItem icon={<Ruler />} label="Save drawing sheet, SVG" onSelect={() => void exportSheet()} />
+            <MenuItem icon={<Box />} label="Save 3D model, GLB" onSelect={() => void exportModel()} />
+            <MenuItem icon={<FileJson />} label="Save project file" onSelect={exportProject} />
+            <MenuDivider />
+            <MenuItem icon={<Moon />} label={theme === 'light' ? 'Use dark theme' : 'Use light theme'} onSelect={() => setTheme(theme === 'light' ? 'dark' : 'light')} />
+            <MenuItem icon={<Ruler />} label={units === 'metric' ? 'Use feet and inches' : 'Use metres'} onSelect={() => setUnits(units === 'metric' ? 'imperial' : 'metric')} />
+          </PlansMenu>
+        </div>
       </header>
 
       <main className="relative min-h-0 flex-1">
@@ -60,11 +62,14 @@ export function PhoneLayout({ stage }: { stage: ReactNode }) {
       </main>
 
       {open && (
-        <section aria-label="Details" className="animate-rise relative max-h-[46dvh] shrink-0 overflow-y-auto rounded-t-2xl border-t border-line bg-surface">
-          <button type="button" aria-label="Close" className="absolute top-3 right-3 z-10 grid size-10 place-items-center rounded-full bg-sunken" onClick={close}>
-            <X className="size-5" />
-          </button>
-          {open === 'furnish' ? <Catalogue active={null} /> : <Inspector />}
+        <section aria-label="Details" className="animate-rise flex max-h-[46dvh] shrink-0 flex-col rounded-t-2xl border-t border-line bg-surface">
+          {/* A row of its own, so it never covers the controls of the panel below. */}
+          <div className="-mb-3 flex shrink-0 justify-end px-1 pt-1">
+            <button type="button" aria-label="Close" className="grid size-11 place-items-center rounded-full text-soft" onClick={close}>
+              <X className="size-5" />
+            </button>
+          </div>
+          <div className="min-h-0 overflow-y-auto">{open === 'furnish' ? <Catalogue active={null} /> : <Inspector />}</div>
         </section>
       )}
 

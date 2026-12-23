@@ -120,7 +120,7 @@ export function Catalogue({ active }: { active: ItemType | null }) {
     <>
       <div className="border-b border-line p-3">
         <h2 className="text-base font-semibold">Furnish</h2>
-        <p className="mt-1 text-soft">Pick a piece, then click where it goes. It turns its back to the nearest wall.</p>
+        <p className="mt-1 text-soft">Pick a piece, then choose where it goes. It turns its back to the nearest wall.</p>
         <label className="mt-3 flex h-8 items-center gap-2 rounded-md border border-line px-2 focus-within:border-accent">
           <Search className="size-4 shrink-0 text-faint" aria-hidden="true" />
           <input type="search" aria-label="Search furniture" placeholder="Search furniture" className="w-full bg-transparent outline-none placeholder:text-faint" value={query} onChange={(event) => setQuery(event.target.value)} />
