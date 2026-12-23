@@ -1,11 +1,16 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { FLOORS } from '../catalogue/surfaces.ts'
 import { symbolFor, type SymbolShape } from '../catalogue/symbols.ts'
 import type { WallFootprint } from '../geometry/joins.ts'
+import type { Obstacle } from '../geometry/labelFit.ts'
 import type { DetectedRoom } from '../geometry/rooms.ts'
 import { formatArea, type UnitSystem } from '../geometry/units.ts'
 import { openingSymbol, polygonPath } from '../plan/openingSymbol.ts'
+import { layoutRoomLabel } from '../plan/roomLabels.ts'
 import type { Item, Opening, Room, Wall } from '../plan/schema.ts'
+
+/** Pixels. */
+const LABEL_SIZE = 12
 
 /**
  * The parts of the plan drawing. Each piece is memoised on the records it draws. Commands keep
@@ -28,19 +33,31 @@ export const RoomShape = memo(function RoomShape({ room, path, isSelected }: { r
   )
 })
 
-export const RoomLabel = memo(function RoomLabel({ room, area, x, y, scale, units, width }: { room: Room; area: number; x: number; y: number; scale: number; units: UnitSystem; width: number }) {
-  // Skip labels that would spill far outside a small room at this zoom.
-  if (width * scale < 44) return null
-  const size = 12 / scale
+interface RoomLabelProps {
+  name: string
+  region: DetectedRoom
+  obstacles: readonly Obstacle[]
+  scale: number
+  units: UnitSystem
+}
+
+export const RoomLabel = memo(function RoomLabel({ name, region, obstacles, scale, units }: RoomLabelProps) {
+  // Laid out for steps of zoom, so a label does not hop between spots while zooming.
+  const step = 2 ** (Math.floor(Math.log2(scale) * 5) / 5)
+  const area = formatArea(region.area, units)
+  const label = useMemo(() => layoutRoomLabel(name, [area], region, LABEL_SIZE / step, obstacles), [name, area, region, step, obstacles])
+  if (!label) return null
+  const size = LABEL_SIZE / scale
+  const middle = ((label.lines[0]?.y ?? 0) + (label.lines.at(-1)?.y ?? 0)) / 2
   return (
-    <text x={x} y={y} textAnchor="middle" fontSize={size} stroke="var(--paper)" strokeOpacity={0.75} strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">
-      <tspan x={x} fontWeight={600}>
-        {room.name}
-      </tspan>
-      <tspan x={x} dy={size * 1.3} className="figures">
-        {formatArea(area, units)}
-      </tspan>
-    </text>
+    <g textAnchor="middle" fontSize={size} stroke="var(--paper)" strokeOpacity={0.75} strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">
+      {label.lines.map((line) => (
+        // Lines keep their distance on screen while the zoom is between two steps.
+        <text key={line.y} x={label.x} y={middle + ((line.y - middle) * step) / scale} fontWeight={line.isName ? 600 : 400} className={line.isName ? undefined : 'figures'}>
+          {line.text}
+        </text>
+      ))}
+    </g>
   )
 })
 

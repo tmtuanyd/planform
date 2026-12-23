@@ -3,6 +3,7 @@ import { symbolFor, type SymbolShape } from '../catalogue/symbols.ts'
 import { boundsOf, containsPoint, edgesOf, type Bounds } from '../geometry/polygon.ts'
 import { formatArea, formatLength, type UnitSystem } from '../geometry/units.ts'
 import { openingSymbol, polygonPath } from '../plan/openingSymbol.ts'
+import { labelObstacles, layoutRoomLabel } from '../plan/roomLabels.ts'
 import type { Item, Plan } from '../plan/schema.ts'
 import { wallPoint } from '../plan/solids.ts'
 import { roomRegions, structureOf } from '../plan/structure.ts'
@@ -14,6 +15,9 @@ const TITLE_HEIGHT = 20
 /** Paper kept on every side of the plan for dimension lines. */
 const DIMENSION_SPACE = 26
 const SCALES = [20, 25, 50, 75, 100, 125, 150, 200, 250, 500, 1000, 2000]
+
+/** Room names and sizes, in millimetres of paper. */
+const LETTERING = 2.8
 
 const INK = '#17211e'
 const SOFT = '#7a8783'
@@ -76,6 +80,7 @@ export function drawSheet(plan: Plan, units: UnitSystem): string {
   const { footprints, shells } = structureOf(plan)
   const bounds = boundsOf([...shells.flat(), ...Object.values(plan.nodes)]) ?? { minX: 0, minY: 0, maxX: 1, maxY: 1 }
   const scale = sheetScale(bounds)
+  const obstacles = labelObstacles(plan)
   const area = { x: SHEET.width / 2, y: (SHEET.height - TITLE_HEIGHT) / 2 }
   const centre = { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 }
   const paper = (x: number, y: number) => ({ x: area.x + (x - centre.x) / scale, y: area.y + (y - centre.y) / scale })
@@ -105,11 +110,15 @@ export function drawSheet(plan: Plan, units: UnitSystem): string {
     `<g stroke="${INK}">${openings.join('')}</g>`,
     '</g>',
     ...roomRegions(plan).map(({ room, region }) => {
-      const at = paper(region.label.x, region.label.y)
       const box = boundsOf(region.outline)
       const isRectangle = box && region.holes.length === 0 && Math.abs((box.maxX - box.minX) * (box.maxY - box.minY) - region.area) < region.area * 0.001
-      const size = isRectangle ? `<tspan x="${n(at.x)}" dy="3.6">${escape(`${formatLength(box.maxX - box.minX, units)} × ${formatLength(box.maxY - box.minY, units)}`)}</tspan>` : ''
-      return `<text x="${n(at.x)}" y="${n(at.y)}" text-anchor="middle" font-size="2.7" stroke="#fff" stroke-width="1" paint-order="stroke" stroke-linejoin="round"><tspan font-weight="700" font-size="3.1">${escape(room.name)}</tspan><tspan x="${n(at.x)}" dy="3.7">${formatArea(region.area, units)}</tspan>${size}</text>`
+      const details = [formatArea(region.area, units), ...(isRectangle ? [`${formatLength(box.maxX - box.minX, units)} × ${formatLength(box.maxY - box.minY, units)}`] : [])]
+      const label = layoutRoomLabel(room.name, details, region, LETTERING * scale, obstacles)
+      const lines = label?.lines.map(({ text, y, isName }) => {
+        const at = paper(label.x, y)
+        return `<text x="${n(at.x)}" y="${n(at.y)}"${isName ? ' font-weight="700"' : ''}>${escape(text)}</text>`
+      })
+      return `<g text-anchor="middle" font-size="${LETTERING}" stroke="#fff" stroke-width="1" paint-order="stroke" stroke-linejoin="round">${lines?.join('') ?? ''}</g>`
     }),
     ...dimensionChains(plan).map((chain) => chainSvg(chain, paper, paperBounds(bounds, paper), units)),
     titleBlock(plan, scale, units),

@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import { Layers, Sun } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { ACESFilmicToneMapping, NoToneMapping } from 'three'
+import { ACESFilmicToneMapping, Color, NoToneMapping } from 'three'
 import { boundsOf, type Bounds } from '../geometry/polygon.ts'
 import type { Plan } from '../plan/schema.ts'
 import { itemOutline, walkBlockers } from '../plan/solids.ts'
@@ -12,7 +12,6 @@ import { Daylight } from './Daylight.tsx'
 import { EditScene } from './EditScene.tsx'
 import { Effects } from './Effects.tsx'
 import { FrameCamera } from './FrameCamera.tsx'
-// from './EditScene.tsx'
 import { Sky } from './Sky.tsx'
 import { MiniMap, ThumbStick } from './WalkControls.tsx'
 import { WalkScene } from './WalkScene.tsx'
@@ -27,10 +26,16 @@ const CUT_HEIGHT = 1150
 const hasEffects = !isPhone()
 const canvasSettings = { antialias: !hasEffects, toneMapping: hasEffects ? NoToneMapping : ACESFilmicToneMapping }
 
-const LOOK: Record<Theme, { background: string; accent: string; top: string }> = {
-  light: { background: '#fff9ec', accent: '#1f4fe0', top: '#2b3a36' },
-  dark: { background: '#171d1f', accent: '#8fa9ff', top: '#18211f' },
-}
+/** Tone mapping in the effect chain darkens the backdrop too, so it starts from a brighter colour there. */
+const backdrop = (onScreen: string, beforeToneMapping: [r: number, g: number, b: number]) => ({
+  css: onScreen,
+  scene: hasEffects ? new Color(...beforeToneMapping) : new Color(onScreen),
+})
+
+const LOOK = {
+  light: { backdrop: backdrop('#ebeae5', [1.35, 1.32, 1.22]), accent: '#1f4fe0', top: '#2b3a36' },
+  dark: { backdrop: backdrop('#20272a', [0.026, 0.032, 0.035]), accent: '#8fa9ff', top: '#18211f' },
+} satisfies Record<Theme, object>
 
 function sceneBounds(plan: Plan): Bounds {
   const bounds = boundsOf([...Object.values(plan.nodes), ...Object.values(plan.items).flatMap(itemOutline)])
@@ -53,7 +58,7 @@ function OrbitView({ bounds }: { bounds: Bounds }) {
   const look = LOOK[theme]
   const opened = useEditor((state) => state.opened)
   return (
-    <div className="relative h-full w-full" style={{ background: look.background }}>
+    <div className="relative h-full w-full" style={{ background: look.backdrop.css }}>
       <Canvas
         shadows="percentage"
         frameloop="demand"
@@ -63,7 +68,7 @@ function OrbitView({ bounds }: { bounds: Bounds }) {
         aria-label="3D model of the home. Drag to orbit, scroll to zoom."
         data-testid="model"
       >
-        <color attach="background" args={[look.background]} />
+        <color attach="background" args={[look.backdrop.scene]} />
         <Daylight hour={hour} bounds={bounds} isInside={false} shadowSize={2048} />
         <CuttingMat bounds={bounds} theme={theme} />
         <EditScene key={`scene ${opened}`} bounds={bounds} cutHeight={isCutaway ? CUT_HEIGHT : Infinity} accent={look.accent} topColor={look.top} />

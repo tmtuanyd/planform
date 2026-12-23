@@ -10,9 +10,8 @@ export function Logo() {
   // A floor plan corner with a door swing: the wall, the opening and the arc.
   return (
     <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden="true">
-      <path d="M3 3h18v18h-5" fill="none" stroke="currentColor" strokeWidth="3.4" />
-      <path d="M3 1.3V12" fill="none" stroke="currentColor" strokeWidth="3.4" />
-      <path d="M3 21a9 9 0 0 1 9-9H3Z" fill="var(--accent)" />
+      <path d="M3 10.5V3h18v18h-7.5" fill="none" stroke="currentColor" strokeWidth="3.2" />
+      <path d="M1.4 22.6v-9.7h9.7a9.7 9.7 0 0 1-9.7 9.7Z" fill="var(--accent)" />
     </svg>
   )
 }

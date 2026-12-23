@@ -4,6 +4,7 @@ import { entryOf } from '../catalogue/catalogue.ts'
 import { boundsOf } from '../geometry/polygon.ts'
 import { gridStep } from '../geometry/units.ts'
 import { isItemId } from '../plan/ids.ts'
+import { labelObstacles } from '../plan/roomLabels.ts'
 import type { Plan } from '../plan/schema.ts'
 import { findConflicts, itemOutline } from '../plan/solids.ts'
 import { roomRegions, structureOf } from '../plan/structure.ts'
@@ -66,6 +67,9 @@ export function PlanCanvas({ canEditWalls }: { canEditWalls: boolean }) {
 
   const { footprints } = structureOf(plan)
   const regions = roomRegions(plan)
+  // Labels make room when a piece is dropped, not while it is dragged past them.
+  const committed = useEditor((state) => state.history.plan)
+  const obstacles = useMemo(() => labelObstacles(committed), [committed])
   const conflicts = useMemo(() => new Set(findConflicts(plan).flatMap((conflict) => conflict.items)), [plan])
   const view = viewport ?? { x: 0, y: 0, scale: 0.05 }
   const handlers = usePlanGestures({
@@ -113,12 +117,9 @@ export function PlanCanvas({ canEditWalls }: { canEditWalls: boolean }) {
                 const footprint = footprints.get(opening.wallId)
                 return footprint && <OpeningShape key={opening.id} opening={opening} footprint={footprint} isSelected={selection === opening.id} isEditable={isSelecting} />
               })}
-              {regions.map(({ room, region }) => {
-                const bounds = boundsOf(region.outline)
-                return (
-                  bounds && <RoomLabel key={room.id} room={room} area={region.area} x={region.label.x} y={region.label.y} width={bounds.maxX - bounds.minX} scale={view.scale} units={units} />
-                )
-              })}
+              {regions.map(({ room, region }) => (
+                <RoomLabel key={room.id} name={room.name} region={region} obstacles={obstacles} scale={view.scale} units={units} />
+              ))}
               {tool.kind === 'item' && ghost && (
                 <g opacity={0.8}>
                   <ItemShape id={null} item={{ ...ghost, type: tool.type, width: entryOf(tool.type).width, depth: entryOf(tool.type).depth }} isSelected hasConflict={false} />
