@@ -73,7 +73,7 @@ Plans are immutable. A command copies only the tables it changes and keeps every
 Each wall has two sides, and each side belongs to exactly one region. `detectRooms` walks along a side and always takes the sharpest right turn at a corner, until it is back at the start. That traces every region once, in time that grows with the number of walls.
 
 - The direction of a loop shows whether it encloses a room or is the outside of a group of walls.
-- The outline is made of the joined wall corners, not the centre lines. The area is therefore the floor you can stand on, and walls plus rooms cover the building exactly once. A test checks this on random plans.
+- The outline is made of the joined wall corners, not the centre lines. The area is therefore the floor you can stand on, and walls plus rooms cover the building exactly once. A test checks this on a grid of nine rooms.
 - A free-standing group of walls inside a room becomes a hole in it.
 
 ## Walk mode
