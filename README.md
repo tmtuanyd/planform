@@ -60,6 +60,6 @@ One storey, straight walls, rectangular openings. No PDF export: print the SVG s
 
 ## Credits
 
-This is a personal project. [pascalorg/editor](https://github.com/pascalorg/editor), [blueprint-js](https://github.com/aalavandhaann/blueprint-js) and [arcada](https://github.com/mehanix/arcada) showed what a plan editor in the browser can be. The code here is my own. Fonts and libraries are listed in [CREDITS.md](CREDITS.md).
+This is a personal project. [pascalorg/editor](https://github.com/pascalorg/editor), [blueprint-js](https://github.com/aalavandhaann/blueprint-js) and [arcada](https://github.com/mehanix/arcada) showed what a plan editor in the browser can be. No code was copied from them. Fonts and libraries are listed in [CREDITS.md](CREDITS.md).
 
 [MIT](LICENSE)
